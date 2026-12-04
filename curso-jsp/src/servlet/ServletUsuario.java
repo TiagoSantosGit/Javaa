@@ -3,9 +3,12 @@ package servlet;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Base64;
+import java.util.Locale;
 
 import javax.imageio.ImageIO;
 import javax.servlet.RequestDispatcher;
@@ -16,11 +19,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.Part;
-import javax.xml.bind.DatatypeConverter;
 
-import org.apache.tomcat.util.codec.binary.Base64;
-import org.apache.tomcat.util.http.fileupload.ByteArrayOutputStream;
-import org.apache.tomcat.util.http.fileupload.servlet.ServletFileUpload;
 
 import beans.BeanCursoJsp;
 import dao.DaoUsuario;
@@ -33,7 +32,6 @@ import dao.DaoUsuario;
 public class ServletUsuario extends HttpServlet {
     private static final long serialVersionUID = 1L;
     DaoUsuario daoUsuario = new DaoUsuario();
-    private ByteArrayOutputStream baos;
     /**
      * @see HttpServlet#HttpServlet()
      */
@@ -75,12 +73,10 @@ public class ServletUsuario extends HttpServlet {
 
                         if (tipo.equalsIgnoreCase("imagem")) {
                             contentType = usuario.getContenType();
-                            new Base64();
-                            imageBytes = Base64.decodeBase64(usuario.getFotoBase64());
+                            imageBytes = Base64.getMimeDecoder().decode(usuario.getFotoBase64());
                         } else if (tipo.equalsIgnoreCase("curriculo")) {
                             contentType = usuario.getContenTypeCurriculo();
-                            new Base64();
-                            imageBytes = Base64.decodeBase64(usuario.getCurriculoBase64());
+                            imageBytes = Base64.getMimeDecoder().decode(usuario.getCurriculoBase64());
                         }
                         response.setHeader("Content-Disposition",
                                 "attachment;filename=arquivo." + contentType.split("\\/")[1]);
@@ -146,21 +142,20 @@ public class ServletUsuario extends HttpServlet {
                 usuario.setAtivo(false);
             }
 
-            if (ServletFileUpload.isMultipartContent(request)) {
+            String tipoRequisicao = request.getContentType();
+            if (tipoRequisicao != null && tipoRequisicao.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
 
                 Part imagemFoto = request.getPart("foto");
 
                 if (imagemFoto != null && imagemFoto.getInputStream().available() > 0) {
-                    String fotoBase64 = Base64.encodeBase64String(converteIstremParaByte(imagemFoto.getInputStream()));
+                    String fotoBase64 = Base64.getEncoder().encodeToString(lerArquivo(imagemFoto.getInputStream()));
                     String contentType = imagemFoto.getContentType();
                     usuario.setFotoBase64(fotoBase64);
                     usuario.setContenType(contentType);
                     /* Inicio miniatura */
-
-                    new Base64();
                     /* Transformar em um BufferedImagem */
-                    // byte[] imageByteDecode = new Base64().decodeBase64(fotoBase64);            
-                    byte[] imageByteDecode = Base64.decodeBase64(fotoBase64);
+                    // byte[] imageByteDecode = Base64.getMimeDecoder().decode(fotoBase64);            
+                    byte[] imageByteDecode = Base64.getMimeDecoder().decode(fotoBase64);
                     BufferedImage bufferedImage = ImageIO.read(new ByteArrayInputStream(imageByteDecode));
 
                     /* Pega tipo da imagem */
@@ -175,7 +170,7 @@ public class ServletUsuario extends HttpServlet {
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     ImageIO.write(resizeImage, "png", baos);
                     String miniaturaBase64 = "data:image/png;base64,"
-                            + DatatypeConverter.printBase64Binary(baos.toByteArray());
+                            + Base64.getEncoder().encodeToString(baos.toByteArray());
                     usuario.setFotoBase64Miniatura(miniaturaBase64);
                     /* Fim miniatura */
                 } else {
@@ -184,9 +179,7 @@ public class ServletUsuario extends HttpServlet {
                 }
                 Part imagemCurriculo = request.getPart("curriculo");
                 if (imagemCurriculo != null && imagemCurriculo.getInputStream().available() > 0) {
-                    new Base64();
-                    String curriculoBase64 = Base64
-                            .encodeBase64String(converteIstremParaByte(imagemCurriculo.getInputStream()));
+                    String curriculoBase64 = Base64.getEncoder().encodeToString(lerArquivo(imagemCurriculo.getInputStream()));
                     String contentTypeCurriculo = imagemCurriculo.getContentType();
                     usuario.setCurriculoBase64(curriculoBase64);
                     usuario.setContenTypeCurriculo(contentTypeCurriculo);
@@ -227,15 +220,9 @@ public class ServletUsuario extends HttpServlet {
         }
     }
 
-//Converte a entrada de fluxo de dados para um array de bytes
-    private byte[] converteIstremParaByte(InputStream imagem) throws IOException {
-//      ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        baos = new ByteArrayOutputStream();
-        int reads = imagem.read();
-        while (reads != -1) {
-            		baos.write(reads);
-            reads = imagem.read();
+    private byte[] lerArquivo(InputStream arquivo) throws IOException {
+        try (arquivo) {
+            return arquivo.readAllBytes();
         }
-        return 		baos.toByteArray();
     }
 }

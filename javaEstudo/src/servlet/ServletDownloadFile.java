@@ -48,7 +48,7 @@ public class ServletDownloadFile extends HttpServlet {
 			String mimeType = context.getMimeType(fileUrl);
 
 			if (mimeType == null) {
-				/* Define como tipo bin·rio se mapeamento mime n„o for encontrado */
+				/* Define como tipo bin√°rio se mapeamento mime n√£o for encontrado */
 				mimeType = "application/octet-stream";
 			}
 
@@ -56,17 +56,17 @@ public class ServletDownloadFile extends HttpServlet {
 			response.setContentType(mimeType);
 			response.setContentLength((int) downloadFile.length());
 
-			/* Definir cabeÁalhos para a resposta */
+			/* Definir cabe√ßalhos para a resposta */
 			String headerKey = "Content-Dispositon";
 			String headerValue = String.format("attachment; filename=\"%s\"", downloadFile.getName());
 			response.setHeader(headerKey, headerValue);
 
-			/* Obter fluxo de saÌda da resposta */
+			/* Obter fluxo de sa√≠da da resposta */
 			OutputStream outputStream = response.getOutputStream();
 			byte[] buffer = new byte[4096];
 			int bytesReader = -1;
 
-			/* Escrever bytes lidos a partir do fluxo de entrada para o fluxo da saÌda */
+			/* Escrever bytes lidos a partir do fluxo de entrada para o fluxo da sa√≠da */
 			while ((bytesReader = inputStream.read(buffer)) != -1) {
 				outputStream.write(buffer, 0, bytesReader);
 			}

@@ -16,27 +16,34 @@ public class SingleConnection {
 	private static String password = "tiago";
 	private static Connection connection = null;
 
-	static {
-		conectar();
-	}
 
 	public SingleConnection() {
-		conectar();
+		getConnection();
 	}
 
 	private static void conectar() {
 		try {
 			if (connection == null) {
-				Class.forName("org.postgresql.Driver");
-				connection = DriverManager.getConnection(banco, user, password);
+				Class.forName(System.getProperty("cursojsp.jdbc.driver", "org.postgresql.Driver"));
+				connection = DriverManager.getConnection(
+						System.getProperty("cursojsp.jdbc.url", banco),
+						System.getProperty("cursojsp.jdbc.user", user),
+						System.getProperty("cursojsp.jdbc.password", password));
 				connection.setAutoCommit(false);
 			}
 		} catch (Exception e) {
-			throw new RuntimeException("Erro ao conectar com o banco de dados");
+			throw new IllegalStateException("Erro ao conectar com o banco de dados", e);
 		}
 	}
 
-	public static Connection getConnection() {
+	/** Abre a conexão somente quando uma operação a solicita. */
+	public static synchronized Connection getConnection() {
+		conectar();
+		return connection;
+	}
+
+	/** Retorna a conexão existente sem iniciar uma conexão. */
+	public static synchronized Connection getOpenConnection() {
 		return connection;
 	}
 }

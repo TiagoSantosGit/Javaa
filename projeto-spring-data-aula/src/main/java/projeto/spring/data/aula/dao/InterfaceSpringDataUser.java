@@ -2,8 +2,7 @@ package projeto.spring.data.aula.dao;
 
 import java.util.List;
 
-import javax.persistence.LockModeType;
-
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -11,36 +10,57 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
 import projeto.spring.data.aula.model.UsuarioSpringData;
 
+/** Repositório de usuários com consultas e operações de escrita por nome. */
 @Repository
 public interface InterfaceSpringDataUser extends CrudRepository<UsuarioSpringData, Long> {
 
-	@Transactional(readOnly = true) // somente leitura do banco de dados
-	@Query(value = "select p from UsuarioSpringData p where p.nome like %?1%")
-	public List<UsuarioSpringData> buscaPorNome(String nome);
+    /**
+     * Busca usuários cujo nome contém o trecho informado.
+     * @param nome trecho do nome
+     * @return usuários encontrados
+     */
+    @Transactional(readOnly = true)
+    @Query("select u from UsuarioSpringData u where u.nome like %:nome%")
+    List<UsuarioSpringData> buscaPorNome(@Param("nome") String nome);
 
-	@Lock(LockModeType.READ) // bloqueia o registro se alguem que atualizar o registro
-	@Transactional(readOnly = true)
-	@Query(value = "select p from UsuarioSpringData p where p.nome = :paramnome")
-	public UsuarioSpringData buscaPorNomeParam(@Param("paramnome") String paramnome);
+    /**
+     * Busca um usuário por nome exato, com bloqueio de leitura durante a transação.
+     * @param nome nome completo a buscar
+     * @return usuário encontrado ou {@code null} quando não houver registro
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Transactional(readOnly = true)
+    @Query("select u from UsuarioSpringData u where u.nome = :nome")
+    UsuarioSpringData buscaPorNomeParam(@Param("nome") String nome);
 
-	default <S extends UsuarioSpringData> S saveAtual(S entity) {
-		// processar qualquer coisa
-		return save(entity);
-	}
+    /**
+     * Salva o estado atual de uma entidade de usuário.
+     * @param <S> tipo concreto do usuário
+     * @param entity entidade a salvar
+     * @return entidade retornada pelo repositório
+     */
+    default <S extends UsuarioSpringData> S saveAtual(S entity) {
+        return save(entity);
+    }
 
-	@Modifying // indica que o metodo vai alterar o banco de dados
-	@Transactional(timeout = 5) // indica uma operação transacional em ate 5 segundos
-	// @Transactional(rollbackFor = SQLException) executa o rollback se ocorrer esta
-	// excessão
-	@Query("delete from UsuarioSpringData u where u.nome = ?1")
-	public void deletePorNome(String nome);
+    /**
+     * Exclui usuários cujo nome corresponde exatamente ao argumento.
+     * @param nome nome a remover
+     */
+    @Modifying
+    @Transactional(timeout = 5)
+    @Query("delete from UsuarioSpringData u where u.nome = :nome")
+    void deletePorNome(@Param("nome") String nome);
 
-	@Modifying
-	@Transactional
-	@Query("update UsuarioSpringData u set u.email = ?1 where u.nome = ?2")
-	public void updateEmailPorNome(String email, String nome);
-
+    /**
+     * Atualiza o e-mail dos usuários com o nome indicado.
+     * @param email novo e-mail
+     * @param nome nome que identifica os registros
+     */
+    @Modifying
+    @Transactional
+    @Query("update UsuarioSpringData u set u.email = :email where u.nome = :nome")
+    void updateEmailPorNome(@Param("email") String email, @Param("nome") String nome);
 }

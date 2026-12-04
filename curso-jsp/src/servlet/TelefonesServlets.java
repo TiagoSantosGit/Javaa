@@ -43,7 +43,7 @@ public class TelefonesServlets extends HttpServlet {
 				BeanCursoJsp usuario = (BeanCursoJsp) request.getSession().getAttribute("userEscolhido");
 				RequestDispatcher view = request.getRequestDispatcher("telefones.jsp");
 				request.setAttribute("telefones", daoTelefones.listar(usuario.getId()));
-				request.setAttribute("msg", "Excluído Com Sucesso!");
+				request.setAttribute("msg", "ExcluÃ­do Com Sucesso!");
 				view.forward(request, response);
 			}
 		} catch (Exception e) {

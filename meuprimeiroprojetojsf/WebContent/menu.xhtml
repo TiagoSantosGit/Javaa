@@ -5,10 +5,10 @@
 <h:form id="formMenu">
 	<h:commandLink value="Administração" action="primeiraPagina"
 		style="margin-left:1cm;"
-		rendered="#{pessoaBean.permiteAcesso('ADMINISTRADOR')}" />
+		rendered="#{pessoaBean.administrador}" />
 	<h:commandLink value="Lançamento" action="lancamento"
 		style="margin-left:1cm;"
-		rendered="#{pessoaBean.permiteAcesso('ADMINISTRADOR')}" />
+		rendered="#{pessoaBean.administrador}" />
 	<h:commandLink value="Troca usuário" action="#{pessoaBean.deslogar}"
 		style="margin-left:1cm;" />
 </h:form>

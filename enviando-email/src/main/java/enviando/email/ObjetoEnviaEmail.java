@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Properties;
 
 import javax.activation.DataHandler;
-import javax.mail.Address;
 import javax.mail.Authenticator;
 import javax.mail.Message;
 import javax.mail.Multipart;
@@ -63,21 +62,26 @@ public class ObjetoEnviaEmail {
 				return new PasswordAuthentication(userEmail, senha);
 			}
 		});
-		Address[] toUser = InternetAddress.parse(listaDestinatarios);
-		Message message = new MimeMessage(session);
-		// Quem está enviando
-		message.setFrom(new InternetAddress(userEmail, nomeRementente));
-		// Email de destino
-		message.setRecipients(Message.RecipientType.TO, toUser);
-		// Assunto do e-mail
-		message.setSubject(assuntoEmail);
-		// Texto do email
-		if (envioHTML) {
-			message.setContent(textoEmail, "text/html; charser=utf-8");
-		} else {
-			message.setText(textoEmail);
-		}
-		Transport.send(message);
+		Transport.send(montarMensagem(session, userEmail, envioHTML));
+	}
+
+	/**
+	 * Compõe a mensagem MIME em UTF-8 para a sessão indicada.
+	 * @param session sessão usada para construir a mensagem
+	 * @param enderecoRemetente endereço do remetente
+	 * @param html indica se o texto contém HTML
+	 * @return mensagem com cabeçalhos e corpo prontos para entrega
+	 * @throws javax.mail.MessagingException se não for possível montar a mensagem
+	 * @throws java.io.UnsupportedEncodingException se a codificação do nome não estiver disponível
+	 */
+	MimeMessage montarMensagem(Session session, String enderecoRemetente, boolean html)
+			throws javax.mail.MessagingException, java.io.UnsupportedEncodingException {
+		MimeMessage message = new MimeMessage(session);
+		message.setFrom(new InternetAddress(enderecoRemetente, nomeRementente, "UTF-8"));
+		message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(listaDestinatarios));
+		message.setSubject(assuntoEmail, "UTF-8");
+		message.setText(textoEmail, "UTF-8", html ? "html" : "plain");
+		return message;
 	}
 
 	public void enviarEmailAnexo(Boolean envioHTML) throws Exception {
@@ -102,23 +106,16 @@ public class ObjetoEnviaEmail {
 				return new PasswordAuthentication(userEmail, senha);
 			}
 		});
-		Address[] toUser = InternetAddress.parse(listaDestinatarios);
-		Message message = new MimeMessage(session);
-		// Quem está enviando
-		message.setFrom(new InternetAddress(userEmail, nomeRementente));
-		// Email de destino
-		message.setRecipients(Message.RecipientType.TO, toUser);
-		// Assunto do e-mail
-		message.setSubject(assuntoEmail);
+		MimeMessage message = montarMensagem(session, userEmail, envioHTML);
 		/*
 		 * Parte i do e-mail que é texto e a descrição do e-mail.
 		 */
 		MimeBodyPart corpoEmail = new MimeBodyPart();
 		// Texto do email
 		if (envioHTML) {
-			corpoEmail.setContent(textoEmail, "text/html; charser=utf-8");
+			corpoEmail.setText(textoEmail, "UTF-8", "html");
 		} else {
-			corpoEmail.setText(textoEmail);
+			corpoEmail.setText(textoEmail, "UTF-8");
 		}
 
 		List<FileInputStream> arquivos = new ArrayList<FileInputStream>();

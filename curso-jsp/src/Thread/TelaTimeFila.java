@@ -35,6 +35,7 @@ public class TelaTimeFila extends JDialog {
         setSize(new Dimension(600, 300));
         setLocationRelativeTo(null);
         setResizable(false);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         // controlador de posicionamento de componentes
         GridBagConstraints gridBagConstraints = new GridBagConstraints();
@@ -88,14 +89,14 @@ public class TelaTimeFila extends JDialog {
 
         jButton2.addActionListener(new ActionListener() {
 
-            @SuppressWarnings("deprecation")
 	    @Override
             public void actionPerformed(ActionEvent e) {
 
                 if (jButton2.getText().equals("Stop")) {
-                    fila.stop();
+                    fila.interrupt();
                     jButton2.setText("Start");
                 } else {
+                    fila = new ImplementacaoFilaThread();
                     fila.start();
                     jButton2.setText("Stop");
                 }
@@ -107,4 +108,9 @@ public class TelaTimeFila extends JDialog {
         setVisible(true);// tela visivel na tela, sempre o ultimo comando
     }
 
+    @Override
+    public void dispose() {
+        fila.interrupt();
+        super.dispose();
+    }
 }

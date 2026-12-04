@@ -6,164 +6,204 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 import conexaoJDBC.SingleConnection;
 import model.BeanUserfone;
 import model.Telefone;
 import model.UserPosJava;
 
+/** Persiste usuários e telefones no esquema JDBC do projeto. */
 public class UserPosDAO {
-	private Connection connection;
+    private final Supplier<Connection> conexao;
 
-	public UserPosDAO() {
-		connection = SingleConnection.getConnection();
-	}
+    /** Usa a conexão compartilhada configurada pela aplicação. */
+    public UserPosDAO() {
+        conexao = SingleConnection::getConnection;
+    }
 
-	public void salvar(UserPosJava userposjava) {
-		try {
-			String sql = "insert into userposjava ( nome, email) values(?,?)";
-			PreparedStatement insert = connection.prepareStatement(sql);
-			insert.setString(2, userposjava.getNome());
-			insert.setString(3, userposjava.getEmail());
-			insert.execute();
-			connection.commit(); // salva o banco
-		} catch (Exception e) {
-			try {
-				connection.rollback();
-			} catch (SQLException e1) {
-				e1.printStackTrace();
-			}
-			e.printStackTrace();
-		}
-	}
+    /**
+     * Usa uma conexão fornecida pelo chamador. O DAO não fecha a conexão.
+     *
+     * @param connection conexão JDBC para as operações
+     */
+    public UserPosDAO(Connection connection) {
+        Connection fornecida = Objects.requireNonNull(connection, "connection");
+        conexao = () -> fornecida;
+    }
 
-	public List<UserPosJava> listar() throws Exception {
-		List<UserPosJava> list = new ArrayList<UserPosJava>();
+    /**
+     * Insere um usuário com o nome e o e-mail informados.
+     *
+     * @param usuario dados do usuário
+     */
+    public void salvar(UserPosJava usuario) {
+        gravar("insert into userposjava (nome, email) values (?, ?)", usuario.getNome(), usuario.getEmail());
+    }
 
-		String sql = "select * from userposjava";
-		PreparedStatement statement = connection.prepareStatement(sql);
-		ResultSet resultado = statement.executeQuery();
-		;
+    /**
+     * Lista os usuários em ordem de identificador.
+     *
+     * @return lista de usuários, vazia se a tabela não tiver registros
+     * @throws SQLException quando a consulta falhar
+     */
+    public List<UserPosJava> listar() throws SQLException {
+        List<UserPosJava> usuarios = new ArrayList<>();
+        try (var consulta = connection().prepareStatement("select id, nome, email from userposjava order by id");
+                var resultado = consulta.executeQuery()) {
+            while (resultado.next()) {
+                usuarios.add(lerUsuario(resultado));
+            }
+        }
+        return usuarios;
+    }
 
-		while (resultado.next()) {
-			UserPosJava userposjava = new UserPosJava();
-			userposjava.setId(resultado.getLong("id"));
-			userposjava.setNome(resultado.getString("nome"));
-			userposjava.setEmail(resultado.getString("email"));
-		}
-		return list;
-	}
+    /**
+     * Busca um usuário por identificador.
+     *
+     * @param id identificador do usuário
+     * @return usuário encontrado ou um objeto vazio quando o registro não existir
+     * @throws SQLException quando a consulta falhar
+     */
+    public UserPosJava buscar(int id) throws SQLException {
+        try (var consulta = connection().prepareStatement("select id, nome, email from userposjava where id = ?")) {
+            consulta.setInt(1, id);
+            try (var resultado = consulta.executeQuery()) {
+                return resultado.next() ? lerUsuario(resultado) : new UserPosJava();
+            }
+        }
+    }
 
-	public UserPosJava buscar(int id) throws Exception {
-		UserPosJava userposjava = new UserPosJava();
-		String sql = "select * from userposjava where id = " + id;
-		PreparedStatement statement = connection.prepareStatement(sql);
-		ResultSet resultado = statement.executeQuery();
+    /**
+     * Atualiza o nome do usuário identificado no argumento.
+     *
+     * @param usuario usuário com identificador e nome atualizado
+     */
+    public void atualizar(UserPosJava usuario) {
+        gravar("update userposjava set nome = ? where id = ?", usuario.getNome(), usuario.getId());
+    }
 
-		while (resultado.next()) {
-			userposjava.setId(resultado.getLong("id"));
-			userposjava.setNome(resultado.getString("nome"));
-			userposjava.setEmail(resultado.getString("email"));
-		}
-		return userposjava;
-	}
+    /**
+     * Exclui um usuário sem excluir seus telefones.
+     *
+     * @param id identificador do usuário
+     */
+    public void deletar(long id) {
+        gravar("delete from userposjava where id = ?", id);
+    }
 
-	public void atualizar(UserPosJava userposjava) {
-		try {
-			String sql = "update userposjava set nome = ? where id = " + userposjava.getId();
-			PreparedStatement statement = connection.prepareStatement(sql);
-			statement.setString(1, userposjava.getNome());
-			statement.execute();
-			connection.commit();
-		} catch (Exception e) {
-			try {
-				connection.rollback();
-			} catch (SQLException e1) {
-				e1.printStackTrace();
-			}
-			e.printStackTrace();
-		}
-	}
+    /**
+     * Insere um telefone vinculado ao identificador de usuário informado.
+     *
+     * @param telefone número, tipo e vínculo com o usuário
+     */
+    public void salvarTelefone(Telefone telefone) {
+        gravar("insert into telefoneuser (numero, tipo, usuariopessoa) values (?, ?, ?)",
+                telefone.getNumero(), telefone.getTipo(), telefone.getUsuario());
+    }
 
-	public void deletar(long id) {
-		try {
-			String sql = "delete from userposjava where id = " + id;
-			PreparedStatement statement = connection.prepareStatement(sql);
-			statement.execute();
-			connection.commit();
-		} catch (Exception e) {
-			try {
-				connection.rollback();
-			} catch (SQLException e1) {
-				e1.printStackTrace();
-			}
-			e.printStackTrace();
-		}
-	}
+    /**
+     * Lista o número e os dados de contato do usuário para cada telefone vinculado.
+     *
+     * @param idUser identificador do usuário
+     * @return contatos encontrados, ordenados pelo identificador do telefone
+     */
+    public List<BeanUserfone> listaUserFone(Long idUser) {
+        List<BeanUserfone> contatos = new ArrayList<>();
+        String sql = """
+                select u.nome, f.numero, u.email
+                from telefoneuser f join userposjava u on f.usuariopessoa = u.id
+                where u.id = ?
+                order by f.id
+                """;
+        try (var consulta = connection().prepareStatement(sql)) {
+            consulta.setObject(1, idUser);
+            try (var resultado = consulta.executeQuery()) {
+                while (resultado.next()) {
+                    BeanUserfone contato = new BeanUserfone();
+                    contato.setNumero(resultado.getString("numero"));
+                    contato.setNome(resultado.getString("nome"));
+                    contato.setEmail(resultado.getString("email"));
+                    contatos.add(contato);
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Falha ao listar os telefones do usuário", e);
+        }
+        return contatos;
+    }
 
-	public void salvarTelefone(Telefone telefone) {
-		try {
-			String sql = "insert into telefoneuser ( numero, tipo, usuario) values(?,?,?)";
-			PreparedStatement insert = connection.prepareStatement(sql);
-			insert.setString(1, telefone.getNumero());
-			insert.setString(2, telefone.getTipo());
-			insert.setLong(3, telefone.getUsuario());
-			insert.execute();
-			connection.commit(); // salva o banco
-		} catch (Exception e) {
-			try {
-				connection.rollback();
-			} catch (SQLException e1) {
-				e1.printStackTrace();
-			}
-			e.printStackTrace();
-		}
-	}
+    /**
+     * Exclui os telefones e o usuário na mesma transação.
+     *
+     * @param idUser identificador do usuário a excluir
+     * @throws IllegalStateException quando a transação falhar
+     */
+    public void deleteFonesPorUser(Long idUser) {
+        emTransacao(connection -> {
+            atualizar(connection, "delete from telefoneuser where usuariopessoa = ?", idUser);
+            atualizar(connection, "delete from userposjava where id = ?", idUser);
+        });
+    }
 
-	public List<BeanUserfone> listaUserFone(Long idUser) {
-		List<BeanUserfone> list = new ArrayList<BeanUserfone>();
+    private static UserPosJava lerUsuario(ResultSet resultado) throws SQLException {
+        UserPosJava usuario = new UserPosJava();
+        usuario.setId(resultado.getLong("id"));
+        usuario.setNome(resultado.getString("nome"));
+        usuario.setEmail(resultado.getString("email"));
+        return usuario;
+    }
 
-		String sql = "select nome, numero, email from telefoneuser as fone inner join userposjava as userp on fone.usuariopessoa - userp.id where userp.id = "
-				+ idUser;
-		;
-		try {
-			PreparedStatement statement = connection.prepareStatement(sql);
-			ResultSet resultado = statement.executeQuery();
-			while (resultado.next()) {
-				BeanUserfone beanuserfone = new BeanUserfone();
-				beanuserfone.setNumero(resultado.getString("id"));
-				beanuserfone.setNome(resultado.getString("nome"));
-				beanuserfone.setEmail(resultado.getString("email"));
-				list.add(beanuserfone);
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-		return list;
-	}
+    private Connection connection() {
+        return Objects.requireNonNull(conexao.get(), "A conexão JDBC precisa ser configurada");
+    }
 
-	public void deleteFonesPorUser(Long idUser) {
+    private void gravar(String sql, Object... parametros) {
+        emTransacao(connection -> atualizar(connection, sql, parametros));
+    }
 
-		String sqlFone = "delete from telefoneuser where usuariopessoa =" + idUser;
-		String sqlUser = "delete from userposjava where id = " + idUser;
+    private void emTransacao(Escrita escrita) {
+        Connection connection = connection();
+        try {
+            boolean autoCommit = connection.getAutoCommit();
+            if (autoCommit) {
+                connection.setAutoCommit(false);
+            }
+            boolean transacaoEncerrada = false;
+            try {
+                escrita.executar(connection);
+                connection.commit();
+                transacaoEncerrada = true;
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    connection.rollback();
+                    transacaoEncerrada = true;
+                } catch (SQLException falhaRollback) {
+                    e.addSuppressed(falhaRollback);
+                }
+                throw e;
+            } finally {
+                if (autoCommit && transacaoEncerrada) {
+                    connection.setAutoCommit(true);
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Falha na operação de escrita", e);
+        }
+    }
 
-		try {
-			PreparedStatement preparedStatement = connection.prepareStatement(sqlFone);
-			preparedStatement.executeQuery();
-			connection.commit();
+    private static void atualizar(Connection connection, String sql, Object... parametros) throws SQLException {
+        try (PreparedStatement comando = connection.prepareStatement(sql)) {
+            for (int i = 0; i < parametros.length; i++) {
+                comando.setObject(i + 1, parametros[i]);
+            }
+            comando.executeUpdate();
+        }
+    }
 
-			preparedStatement = connection.prepareStatement(sqlUser);
-			preparedStatement.executeQuery();
-			connection.commit();
-		} catch (Exception e) {
-			e.printStackTrace();
-			try {
-				connection.rollback();
-			} catch (SQLException ee) {
-				ee.printStackTrace();
-			}
-		}
-
-	}
-
+    @FunctionalInterface
+    private interface Escrita {
+        void executar(Connection connection) throws SQLException;
+    }
 }

@@ -2,8 +2,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Frameset//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-frameset.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:h="http://java.sun.com/jsf/html"
-	xmlns:f="http://java.sun.com/jsf/core"
-	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough">
+	xmlns:f="http://java.sun.com/jsf/core">
 <!-- ativação de recursos html5 -->
 
 <h:head></h:head>
@@ -19,8 +18,9 @@
 				value="#{usuarioPessoaManagedBean.usuarioPessoa.id}" />
 			<h:outputLabel>Nome:</h:outputLabel>
 			<h:inputText value="#{usuarioPessoaManagedBean.usuarioPessoa.nome}"
-				required="true" requiredMessage="Informe o nome!"
-				pt:placeholder="Informe o nome" />
+				required="true" requiredMessage="Informe o nome!">
+				<f:passThroughAttribute name="placeholder" value="Informe o nome" />
+			</h:inputText>
 			<h:outputLabel>Sobrenome:</h:outputLabel>
 			<h:inputText
 				value="#{usuarioPessoaManagedBean.usuarioPessoa.sobrenome}"
@@ -57,12 +57,11 @@
 			</h:column>
 			<h:column>
 				<f:facet name="header">Nome</f:facet>
-				<h:outputText value="#{user.nome}" pt:placeholder="Informe o nome" />
+				<h:outputText value="#{user.nome}" />
 			</h:column>
 			<h:column>
 				<f:facet name="header">Sobrenome</f:facet>
-				<h:outputText value="#{user.sobrenome}"
-					pt:placeholder="Informe o sobrenome" />
+				<h:outputText value="#{user.sobrenome}" />
 			</h:column>
 			<h:column>
 				<f:facet name="header">Login</f:facet>
@@ -94,10 +93,10 @@
 			</h:column>
 			<h:column>
 				<f:facet name="header">Telefones</f:facet>
-				<h:commandLink action="telefone.jsf" id="botaofone">
+				<h:link outcome="/telefone.xhtml" id="botaofone">
 					<h:graphicImage url="/resources/img/phone.ico" />
 					<f:param name="codigouser" value="#{user.id}" />
-				</h:commandLink>
+				</h:link>
 			</h:column>
 		</h:dataTable>
 	</h:form>

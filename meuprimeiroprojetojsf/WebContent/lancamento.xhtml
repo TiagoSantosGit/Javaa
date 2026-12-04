@@ -30,7 +30,7 @@
 				<h:commandButton value="Salvar" action="#{lancamentoBean.salvar}"
 					image="/resources/img/salve.ico" title="Salvar" />
 				<h:commandButton value="Remover" action="#{lancamentoBean.remove}"
-					rendered="#{pessoaBean.permiteAcesso('ADMINISTRADOR')}"
+					rendered="#{pessoaBean.administrador}"
 					image="/resources/img/remove.ico" title="Remover" />
 				<h:commandButton value="Limpar" type="reset"
 					image="/resources/img/clear.ico" title="Limpar" />
@@ -64,7 +64,7 @@
 				</h:commandLink>
 				<h:outputLabel />
 				<h:commandLink action="#{lancamentoBean.remove}"
-					rendered="#{pessoaBean.permiteAcesso('ADMINISTRADOR')}">
+					rendered="#{pessoaBean.administrador}">
 					<h:graphicImage value="/resources/img/delete.ico" title="Excluir" />
 					<f:setPropertyActionListener value="#{lanc}"
 						target="#{lancamentoBean.lancamento}" />

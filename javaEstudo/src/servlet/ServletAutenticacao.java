@@ -37,7 +37,7 @@ public class ServletAutenticacao extends HttpServlet {
         String senha = request.getParameter("senha");
         String url = request.getParameter("url");
 
-        // neste momento pode ser feito uma validação do banco de dados
+        // neste momento pode ser feito uma validaÃ§Ã£o do banco de dados
         if (login.equalsIgnoreCase("admin") && senha.equalsIgnoreCase("123")) {
 
             UserLogado userLogado = new UserLogado();

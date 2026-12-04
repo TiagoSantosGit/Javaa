@@ -1,11 +1,9 @@
 package filter;
 
 import java.io.IOException;
-import java.sql.Connection;
 
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
-import javax.servlet.FilterConfig;
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
@@ -14,25 +12,18 @@ import javax.servlet.annotation.WebFilter;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
-import connection.ConnectionDataBase;
-import connection.ConnectionDataBase2;
-import connection.ConnectionDataBaseMySQL;
 import user.UserLogado;
 
-@SuppressWarnings("unused")
 @WebFilter(urlPatterns = { "/pages/*" })
 public class FilterAutenticacao implements Filter {
 
-    private static Connection connection;
-    private static Connection connection2;
-    private static Connection connectionMySQL;
 
-// faz alguma coisa quando a aplicação e derrubada
+// faz alguma coisa quando a aplicaï¿½ï¿½o e derrubada
     @Override
     public void destroy() {
     }
 
-// imtercepta todas as requisições
+// imtercepta todas as requisiï¿½ï¿½es
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
 	    throws IOException, ServletException {
@@ -43,7 +34,7 @@ public class FilterAutenticacao implements Filter {
 	String urlParaAutenticar = req.getServletPath();
 
 	UserLogado userLogado = (UserLogado) session.getAttribute("usuario");
-	if (userLogado == null && !urlParaAutenticar.equalsIgnoreCase("/pages/ServletAutenticacao")) { // usuario não
+	if (userLogado == null && !urlParaAutenticar.equalsIgnoreCase("/pages/ServletAutenticacao")) { // usuario nï¿½o
 												       // logado
 	    RequestDispatcher dispatcher = request.getRequestDispatcher("/autenticar.jsp?url=" + urlParaAutenticar);
 	    dispatcher.forward(request, response);
@@ -54,12 +45,5 @@ public class FilterAutenticacao implements Filter {
 	System.out.println("interceptando");
     }
 
-// executa alguma coisa quando a aplicação é iniciada
-    @Override
-    public void init(FilterConfig filterConfig) throws ServletException {
-	connection = ConnectionDataBase.getConnection();
-	connection2 = ConnectionDataBase2.getConnection();
-	connectionMySQL = ConnectionDataBaseMySQL.getConnection();
-    }
 
 }

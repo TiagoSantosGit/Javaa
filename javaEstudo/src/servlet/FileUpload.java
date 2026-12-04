@@ -1,9 +1,10 @@
 package servlet;
 
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.io.InputStream;
+import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Base64;
 
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletException;
@@ -12,7 +13,6 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import org.apache.tomcat.util.codec.binary.Base64;
 
 import dao.DaoUsuario;
 
@@ -40,10 +40,9 @@ public class FileUpload extends HttpServlet {
                     response.setHeader("Content-Disposition", "attachment;filename=imagem.png");
                     /* Pega somente imagem pura */
                     String imagemPura = imagem.split(",")[1];
-                    new Base64();
                     /* Converte base64 em bytes */
-                    // byte [] imagemBytes = new Base64().decodeBase64(imagemPura);
-                    byte[] imagemBytes = Base64.decodeBase64(imagemPura);
+                    // byte [] imagemBytes = Base64.getMimeDecoder().decode(imagemPura);
+                    byte[] imagemBytes = Base64.getMimeDecoder().decode(imagemPura);
                     /* Coloca os bytes em um objetos de entrada para processar */
                     InputStream is = new ByteArrayInputStream(imagemBytes);
                     /* INICIO - Escrever dados da resposta */

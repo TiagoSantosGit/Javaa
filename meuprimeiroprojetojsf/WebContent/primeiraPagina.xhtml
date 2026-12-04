@@ -3,8 +3,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
 	xmlns:h="http://java.sun.com/jsf/html"
 	xmlns:f="http://java.sun.com/jsf/core"
-	xmlns:ui="http://java.sun.com/jsf/facelets"
-	xmlns:pt="http://xmlns.jcp.org/jsf/passthrough">
+	xmlns:ui="http://java.sun.com/jsf/facelets">
 <h:head>
 	<title>Cadastro usuário</title>
 </h:head>
@@ -30,9 +29,10 @@
 			<h:outputLabel value="Nome:" />
 			<h:inputText value="#{pessoaBean.pessoa.nome}" required="true"
 				requiredMessage="Informe nome do usuário" id="campoNome"
-				onchange="alert('mudor valor')" pt:placeholder="Informe o nome"
+				onchange="alert('mudor valor')"
 				valueChangeListener="#{pessoaBean.mudancaDeValor}"
 				validatorMessage="Nome tem que ter no mínimo 10 letras">
+				<f:passThroughAttribute name="placeholder" value="Informe o nome" />
 				<!--<f:validateLength minimum="3" maximum="67" /> -->
 			</h:inputText>
 			<h:outputLabel value="Sobrenome:" />
@@ -146,7 +146,7 @@
 					action="#{pessoaBean.salvar}" image="/resources/img/salve.ico"
 					title="Salvar" />
 				<h:commandButton value="Remover" action="#{pessoaBean.remove}"
-					rendered="#{pessoaBean.permiteAcesso('ADMINISTRADOR')}"
+					rendered="#{pessoaBean.administrador}"
 					image="/resources/img/remove.ico" title="Remover" />
 				<h:commandButton value="Limpar" action="#{pessoaBean.limpar}"
 					image="/resources/img/clear.ico" title="Limpar" />
@@ -199,7 +199,7 @@
 				</h:commandLink>
 				<h:outputLabel />
 				<h:commandLink title="Excluir" action="#{pessoaBean.remove}"
-					rendered="#{pessoaBean.permiteAcesso('ADMINISTRADOR')}"
+					rendered="#{pessoaBean.administrador}"
 					immediate="true">
 					<h:graphicImage value="/resources/img/delete.ico" />
 					<f:setPropertyActionListener value="#{pessoa}"

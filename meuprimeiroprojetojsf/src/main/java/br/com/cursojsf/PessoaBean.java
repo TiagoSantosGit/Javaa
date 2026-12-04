@@ -5,13 +5,15 @@ import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.IOException;
 import java.io.Serializable;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -21,6 +23,7 @@ import javax.faces.component.html.HtmlSelectOneMenu;
 import javax.faces.context.ExternalContext;
 import javax.faces.context.FacesContext;
 import javax.faces.event.AjaxBehaviorEvent;
+import javax.faces.event.ActionEvent;
 import javax.faces.event.ValueChangeEvent;
 import javax.faces.model.SelectItem;
 import javax.faces.view.ViewScoped;
@@ -30,7 +33,6 @@ import javax.inject.Named;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.Part;
-import javax.xml.bind.DatatypeConverter;
 
 import com.google.gson.Gson;
 
@@ -119,6 +121,10 @@ public class PessoaBean implements Serializable {
 		return "index.jsf";
 	}
 
+	public boolean isAdministrador() {
+		return permiteAcesso("ADMINISTRADOR");
+	}
+
 	public boolean permiteAcesso(String acesso) {
 		FacesContext context = FacesContext.getCurrentInstance();
 		ExternalContext externalContext = context.getExternalContext();
@@ -135,7 +141,7 @@ public class PessoaBean implements Serializable {
 
 	public void pesquisaCEP(AjaxBehaviorEvent event) {
 		try {
-			URL url = new URL("https://viacep.com.br/ws/" + pessoa.getCep() + "/json/");
+			URL url = URI.create("https://viacep.com.br/ws/" + pessoa.getCep() + "/json/").toURL();
 			URLConnection connection = url.openConnection();
 			InputStream is = connection.getInputStream();
 			br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
@@ -218,7 +224,7 @@ public class PessoaBean implements Serializable {
 		String extencao = arquivoFoto.getContentType().split("\\/")[1];// image/png
 		ImageIO.write(resizeImage, extencao, baos);
 		String miniImagem = "data:" + arquivoFoto.getContentType() + ";base64,"
-				+ DatatypeConverter.printBase64Binary(baos.toByteArray());
+				+ Base64.getEncoder().encodeToString(baos.toByteArray());
 		// Processar a imagem
 		pessoa.setFotoIconBase64(miniImagem);
 		pessoa.setExtencao(extencao);
@@ -244,7 +250,7 @@ public class PessoaBean implements Serializable {
 		return buf;
 	}
 
-	public void download() throws IOException {
+	public void download(ActionEvent event) throws IOException {
 		Map<String, String> params = FacesContext.getCurrentInstance().getExternalContext().getRequestParameterMap();
 		String fileDownloadId = params.get("fileDownloadId");
 		Pessoa pessoa = daoGeneric.consultar(Pessoa.class, Long.parseLong(fileDownloadId));
@@ -258,7 +264,7 @@ public class PessoaBean implements Serializable {
 		FacesContext.getCurrentInstance().getResponseComplete();
 	}
 
-	public void registraLog() {
+	public void registraLog(ActionEvent event) {
 		System.out.println("método registraLog");
 		// Criar rotina para criação de log
 	}

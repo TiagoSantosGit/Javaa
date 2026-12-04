@@ -2,6 +2,7 @@ package managedBean;
 
 import java.io.IOException;
 import java.io.Serializable;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -10,10 +11,9 @@ import javax.faces.application.FacesMessage;
 import javax.faces.bean.ManagedBean;
 import javax.faces.bean.ViewScoped;
 import javax.faces.context.FacesContext;
+import javax.faces.event.ActionEvent;
 import javax.servlet.http.HttpServletResponse;
-import javax.xml.bind.DatatypeConverter;
 
-import org.apache.tomcat.util.codec.binary.Base64;
 import org.primefaces.event.FileUploadEvent;
 import org.primefaces.model.chart.BarChartModel;
 import org.primefaces.model.chart.ChartSeries;
@@ -95,7 +95,7 @@ public class UsuarioPessoaManagedBean implements Serializable {
 		return "";
 	}
 
-	public void addEmail() {
+	public void addEmail(ActionEvent event) {
 		emailUser.setUsuarioPessoa(usuarioPessoa);
 		emailUser = daoEmail.updateMerge(emailUser);
 		usuarioPessoa.getEmails().add(emailUser);
@@ -105,7 +105,7 @@ public class UsuarioPessoaManagedBean implements Serializable {
 
 	}
 
-	public void removerEmail() throws Exception {
+	public void removerEmail(ActionEvent event) throws Exception {
 		String codigoEmail = FacesContext.getCurrentInstance().getExternalContext().getRequestParameterMap()
 				.get("codigoemail");
 		EmailUser remover = new EmailUser();
@@ -114,7 +114,7 @@ public class UsuarioPessoaManagedBean implements Serializable {
 		usuarioPessoa.getEmails().remove(remover);
 	}
 
-	public void pesquisar() {
+	public void pesquisar(ActionEvent event) {
 		// list = daoGeneric.pesquisar(campoPesquisa);
 		list.pesquisar(campoPesquisa);
 		this.montarGrafico();
@@ -122,16 +122,15 @@ public class UsuarioPessoaManagedBean implements Serializable {
 	}
 
 	public void upload(FileUploadEvent image) {
-		String imagem = "data:image/png;base64," + DatatypeConverter.printBase64Binary(image.getFile().getContents());
+		String imagem = "data:image/png;base64," + Base64.getEncoder().encodeToString(image.getFile().getContents());
 		usuarioPessoa.setImagem(imagem);
 	}
 
-	@SuppressWarnings("static-access")
-	public void donwload() throws IOException {
+	public void donwload(ActionEvent event) throws IOException {
 		Map<String, String> params = FacesContext.getCurrentInstance().getExternalContext().getRequestParameterMap();
 		String fileDownloadID = params.get("fileDownloadId");
 		UsuarioPessoa pessoa = daoGeneric.pesquisar2(Long.parseLong(fileDownloadID), UsuarioPessoa.class);
-		byte[] imagem = new Base64().decodeBase64(pessoa.getImagem().split("\\,")[1]);
+		byte[] imagem = Base64.getMimeDecoder().decode(pessoa.getImagem().split("\\,")[1]);
 		HttpServletResponse response = (HttpServletResponse) FacesContext.getCurrentInstance().getExternalContext()
 				.getResponse();
 		response.addHeader("Content-Disposition", "attachment; filename=donwload.png");

@@ -1,8 +1,8 @@
 package servlet;
 
 import java.io.IOException;
+import java.sql.SQLException;
 
-import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -40,23 +40,15 @@ public class LoginSerlet extends HttpServlet {
 	 */
 	protected void doPost(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
-		// doGet(request, response);
+		String login = request.getParameter("login");
+		String senha = request.getParameter("senha");
 		try {
-			String login = request.getParameter("login");
-			String senha = request.getParameter("senha");
-
-			if (login != null && !login.isEmpty() && senha != null && !senha.isEmpty()) {
-				// BeanLoginJsp beanLoginJsp = new BeanLoginJsp();
-				if (daoLogin.validarLogin(login, senha)) {
-					RequestDispatcher dispatcher = request.getRequestDispatcher("acessoliberado.jsp");
-					dispatcher.forward(request, response);
-				} else {
-					RequestDispatcher dispatcher = request.getRequestDispatcher("acessonegado.jsp");
-					dispatcher.forward(request, response);
-				}
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
+			boolean autorizado = login != null && !login.isEmpty() && senha != null && !senha.isEmpty()
+					&& daoLogin.validarLogin(login, senha);
+			String pagina = autorizado ? "acessoliberado.jsp" : "acessonegado.jsp";
+			request.getRequestDispatcher(pagina).forward(request, response);
+		} catch (SQLException e) {
+			throw new ServletException("Não foi possível consultar as credenciais.", e);
 		}
 	}
 

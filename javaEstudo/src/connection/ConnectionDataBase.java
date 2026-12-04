@@ -4,7 +4,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 
 /**
- * responsavel por fazer a conexão com o banco de dados
+ * responsavel por fazer a conexï¿½o com o banco de dados
  * 
  * @author TiagoSantos
  *
@@ -16,12 +16,9 @@ public class ConnectionDataBase {
 	private static String password = "tiago";
 	private static Connection connection = null;
 
-	static {
-		conectar();
-	}
 
 	public ConnectionDataBase() {
-		conectar();
+		getConnection();
 	}
 
 	private static void conectar() {
@@ -32,11 +29,13 @@ public class ConnectionDataBase {
 				connection.setAutoCommit(false);
 			}
 		} catch (Exception e) {
-			throw new RuntimeException("Erro ao conectar com o banco de dados " + e.getMessage());
+			throw new IllegalStateException("Erro ao conectar com o banco de dados", e);
 		}
 	}
 
-	public static Connection getConnection() {
+	/** Inicializa a conexÃ£o sob demanda. */
+	public static synchronized Connection getConnection() {
+		conectar();
 		return connection;
 	}
 }

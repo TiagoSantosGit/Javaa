@@ -3,7 +3,7 @@ package DAO;
 import java.io.Serializable;
 import java.util.List;
 
-import javax.persistence.Query;
+import jakarta.persistence.Query;
 
 import Model.UsuarioPessoa;
 
